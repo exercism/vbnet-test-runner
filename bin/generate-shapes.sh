@@ -14,7 +14,7 @@
 # usage: generate-shapes.sh <out_dir> [path to the exercism/vbnet repo, default ../vbnet]
 set -euo pipefail
 
-if [ $# -lt 1 ]; then
+if (( $# < 1 )); then
   echo "usage: $0 <out_dir> [path to the exercism/vbnet repo]" >&2
   exit 1
 fi
@@ -55,7 +55,7 @@ awk '!seen[$1]++ { print $1 }' "$tmp/pairs" | while read -r blob; do
   grep -q 'xunit\.v3' "$tmp/blobs/$blob" || continue
   shape_key "$tmp/blobs/$blob" > "$tmp/key"
   id=$(git hash-object "$tmp/key")
-  if [ ! -e "$tmp/shapes/$id" ]; then
+  if [[ ! -e "$tmp/shapes/$id" ]]; then
     cp "$tmp/blobs/$blob" "$tmp/shapes/$id"
     tr '\n' '\001' < "$tmp/key" > "$tmp/shapes/$id.key"
   fi
