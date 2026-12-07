@@ -5,7 +5,9 @@
     <OutputType>Exe</OutputType>
     <OptionStrict>On</OptionStrict>
     <!-- Precompiling the runner and Roslyn saves JIT time on every run. -->
-    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishReadyToRun Condition="'$(PublishAot)' != 'true'">true</PublishReadyToRun>
+    <DefineConstants Condition="'$(PublishAot)' == 'true'">$(DefineConstants),NATIVE_AOT=True</DefineConstants>
+    <OptimizationPreference Condition="'$(PublishAot)' == 'true'">Speed</OptimizationPreference>
   </PropertyGroup>
 
   <ItemGroup>

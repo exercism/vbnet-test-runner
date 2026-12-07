@@ -1,6 +1,7 @@
 Imports System.Text.Json.Serialization
 
 Namespace Global.Exercism.TestRunner.VBNet
+    ' Keep TestRunWriter's explicit native JSON in sync when changing these result types.
     Friend Enum TestStatus
         Pass
         Fail

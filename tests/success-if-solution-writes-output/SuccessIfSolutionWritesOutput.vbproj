@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- Keep this project matching a shape: run-tests.sh checks its native result directly. -->
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>

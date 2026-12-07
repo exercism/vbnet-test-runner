@@ -16,11 +16,16 @@ exit_code=0
 # Iterate over all test directories
 for test_dir in tests/*; do
     test_dir_name=$(basename "${test_dir}")
-    test_dir_path=$(realpath "${test_dir}")
+    test_dir_path=$(mktemp -d) || exit 1
+    cp -R "${test_dir}/." "${test_dir_path}" || exit 1
+    rm -rf "${test_dir_path}/bin" "${test_dir_path}/obj"
     results_file_path="${test_dir_path}/results.json"
     expected_results_file_path="${test_dir_path}/expected_results.json"
 
-    bin/run.sh "${test_dir_name}" "${test_dir_path}" "${test_dir_path}"
+    rm -f "${results_file_path}"
+    if ! bin/run.sh "${test_dir_name}" "${test_dir_path}" "${test_dir_path}"; then
+        exit_code=1
+    fi
 
     echo "${test_dir_name}: comparing results.json to expected_results.json"
     diff "${results_file_path}" "${expected_results_file_path}"
@@ -29,6 +34,17 @@ for test_dir in tests/*; do
         exit_code=1
     fi
 
+    if [ -f /opt/test-runner/Exercism.TestRunner.VBNet ] && [ "${EXERCISM_FAST_PATH:-}" != off ]; then
+        case "${test_dir_name}" in
+            failure-if-some-tests-fail|failure-if-syntax-error|success-if-solution-writes-output)
+                rm -f "${results_file_path}"
+                /opt/test-runner/Exercism.TestRunner.VBNet.Native "${test_dir_name}" "${test_dir_path}" "${test_dir_path}" || exit_code=1
+                diff "${results_file_path}" "${expected_results_file_path}" || exit_code=1
+                ;;
+        esac
+    fi
+
+    rm -rf "${test_dir_path}"
 done
 
 exit ${exit_code}

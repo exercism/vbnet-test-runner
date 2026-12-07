@@ -5,7 +5,8 @@
     {
       "name": "Greet should return a greeting",
       "status": "pass",
-      "output": "Hello from the solution",
+      "task_id": 1,
+      "output": "Hello \\\u0022world\\\u0022\\tcaf\u00E9\nfrom the solution",
       "test_code": "Assert.Equal(\u0022Hello!\u0022, Greeter.Greet())"
     }
   ]

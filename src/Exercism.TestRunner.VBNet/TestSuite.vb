@@ -29,6 +29,9 @@ Namespace Global.Exercism.TestRunner.VBNet
                 End If
             End If
 
+#If NATIVE_AOT Then
+            Return Nothing
+#Else
             PrepareTestRun()
 
             Try
@@ -37,6 +40,7 @@ Namespace Global.Exercism.TestRunner.VBNet
             Finally
                 RestoreSubmittedFiles()
             End Try
+#End If
         End Function
 
         Private Sub PrepareTestRun()

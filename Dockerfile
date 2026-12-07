@@ -1,4 +1,5 @@
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0.100-alpine3.24 AS build
+# Build on the target platform so NativeAOT uses the matching linker.
+FROM mcr.microsoft.com/dotnet/sdk:11.0.100-alpine3.24 AS build
 ARG TARGETARCH
 
 WORKDIR /tmp
@@ -19,6 +20,8 @@ RUN dotnet new console && \
 
 WORKDIR /app
 
+RUN apk add --no-cache clang build-base zlib-dev
+
 # Override package location for runner-specific packages that are not needed in the final image.
 ENV NUGET_PACKAGES=/tmp/runner-packages
 
@@ -29,6 +32,7 @@ RUN dotnet restore -a $TARGETARCH
 # Copy everything else and build
 COPY src/Exercism.TestRunner.VBNet/ ./
 RUN dotnet publish -a $TARGETARCH --output /opt/test-runner --no-restore
+RUN dotnet publish -a $TARGETARCH -p:PublishAot=true --output /opt/native-runner
 
 # Slim the pre-installed NuGet cache. The ReadyToRun compiler (crossgen2) and the runtime packs,
 # restored for the runner, move to /r2r-packages, so that only the shape build below sees them.
@@ -48,6 +52,8 @@ ENV DOTNET_CLI_TELEMETRY_OPTOUT=true
 WORKDIR /opt/test-runner
 
 COPY --from=build /opt/test-runner/ .
+# Program launches this optional native fast-path executable by this name.
+COPY --from=build /opt/native-runner/Exercism.TestRunner.VBNet ./Exercism.TestRunner.VBNet.Native
 COPY --from=build /usr/local/bin/ /usr/local/bin/
 COPY --from=build /root/.nuget/packages/ /root/.nuget/packages/
 
