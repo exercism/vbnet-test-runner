@@ -1,5 +1,4 @@
 Imports System.IO
-Imports CommandLine
 Imports Humanizer
 
 Namespace Global.Exercism.TestRunner.VBNet
@@ -10,13 +9,10 @@ Namespace Global.Exercism.TestRunner.VBNet
             Me.OutputDirectory = outputDirectory
         End Sub
 
-        <Value(0, Required:=True, HelpText:="The solution's exercise")>
         Public ReadOnly Property Slug As String
 
-        <Value(1, Required:=True, HelpText:="The directory containing the solution")>
         Public ReadOnly Property InputDirectory As String
 
-        <Value(2, Required:=True, HelpText:="The directory to which the results will be written")>
         Public ReadOnly Property OutputDirectory As String
 
         Public ReadOnly Property Exercise As String

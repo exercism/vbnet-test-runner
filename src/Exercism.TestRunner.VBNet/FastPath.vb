@@ -98,25 +98,36 @@ Namespace Global.Exercism.TestRunner.VBNet
                 Return Fallback("unusual files in the solution folder")
             End If
 
-            Dim compilation = CreateCompilation(shapeDirectory, sourceFiles)
-            If compilation Is Nothing Then
-                Return Fallback("could not prepare the compilation")
-            End If
+            Using peStream As New MemoryStream(), pdbStream As New MemoryStream()
+                Try
+                    Dim compilation = CreateCompilation(shapeDirectory, sourceFiles)
+                    If compilation Is Nothing Then
+                        Return Fallback("could not prepare the compilation")
+                    End If
 
-            Dim errors = CompileErrors(compilation)
-            If errors.Length > 0 Then
-                Return CompileErrorTestRun(errors)
-            End If
+                    Dim errors = CompileErrors(compilation)
+                    If errors.Length > 0 Then
+                        Return CompileErrorTestRun(errors)
+                    End If
 
-            Dim runDirectory = PrepareRunDirectory(shapeDirectory)
-            Dim emitResult = Emit(compilation, runDirectory)
-            If Not emitResult.Success Then
-                Dim emitErrors = emitResult.Diagnostics.Where(AddressOf IsError).ToArray()
-                Return If(emitErrors.Length > 0, CompileErrorTestRun(emitErrors), Fallback("emit failed without errors"))
-            End If
+                    Dim emitResult = Emit(compilation, peStream, pdbStream)
+                    If Not emitResult.Success Then
+                        Dim emitErrors = emitResult.Diagnostics.Where(AddressOf IsError).ToArray()
+                        Return If(emitErrors.Length > 0, CompileErrorTestRun(emitErrors), Fallback("emit failed without errors"))
+                    End If
+                Catch exception As Exception
+                    ' The runner is compiled to native code, which leaves out code that it can't see being used.
+                    ' If Roslyn ever needs such code, it will throw, and MSBuild will run the solution.
+                    Return Fallback(exception.ToString())
+                End Try
 
-            Console.WriteLine("Fast path used: tests run")
-            Return RunTests(runDirectory)
+                Dim runDirectory = PrepareRunDirectory(shapeDirectory)
+                File.WriteAllBytes(Path.Combine(runDirectory, $"{ProjectName}.dll"), peStream.ToArray())
+                File.WriteAllBytes(Path.Combine(runDirectory, $"{ProjectName}.pdb"), pdbStream.ToArray())
+
+                Console.WriteLine("Fast path used: tests run")
+                Return RunTests(runDirectory)
+            End Using
         End Function
 
         Private Shared Function Fallback(reason As String) As TestRun
@@ -343,14 +354,11 @@ Namespace Global.Exercism.TestRunner.VBNet
             Return runDirectory
         End Function
 
-        Private Function Emit(compilation As VisualBasicCompilation, runDirectory As String) As EmitResult
-            Using peStream = File.Create(Path.Combine(runDirectory, $"{ProjectName}.dll")),
-                  pdbStream = File.Create(Path.Combine(runDirectory, $"{ProjectName}.pdb"))
-                Dim emitOptions = New EmitOptions(
-                    debugInformationFormat:=DebugInformationFormat.PortablePdb,
-                    pdbFilePath:=Path.Combine(SolutionDirectory, IntermediateSubdirectory, $"{ProjectName}.pdb"))
-                Return compilation.Emit(peStream, pdbStream, options:=emitOptions)
-            End Using
+        Private Function Emit(compilation As VisualBasicCompilation, peStream As Stream, pdbStream As Stream) As EmitResult
+            Dim emitOptions = New EmitOptions(
+                debugInformationFormat:=DebugInformationFormat.PortablePdb,
+                pdbFilePath:=Path.Combine(SolutionDirectory, IntermediateSubdirectory, $"{ProjectName}.pdb"))
+            Return compilation.Emit(peStream, pdbStream, options:=emitOptions)
         End Function
 
         Private Function RunTests(runDirectory As String) As TestRun

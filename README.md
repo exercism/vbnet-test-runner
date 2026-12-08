@@ -55,6 +55,19 @@ The runner has two ways to build a solution and run its tests:
 
 Both ways then run the xUnit v3 test executable directly. The runner uses MSBuild whenever the fast path can't handle the solution. To turn the fast path off, for example to compare its results with MSBuild's, set the environment variable `EXERCISM_FAST_PATH=off`.
 
+### The runner is a native program
+
+The Dockerfile publishes the runner with NativeAOT.
+This compiles the runner, Roslyn and the parts of .NET they use into one native program.
+The native program starts in a few milliseconds, and its code and types are prepared when the image is built.
+Each solution's tests still run on the normal .NET runtime.
+
+The build stage installs `clang`, `build-base` and `zlib-dev` to link the native program.
+These tools stay in the build stage.
+The build stage runs on the image's target platform, so that the linker matches the program's architecture.
+
+NativeAOT applies only to `dotnet publish`, so `dotnet run` and `bin/run.sh` outside Docker use the normal .NET runtime.
+
 ### Project shapes
 
 The fast path still compiles each solution with the settings from its own `.vbproj`. Exercises with identical project files (apart from their names) compile the same way, so the runner groups them into shapes. The `shapes/` folder holds one template project file for each shape found in the track's history since the switch to xUnit v3.
@@ -68,6 +81,8 @@ The runner prints `Fast path not used: <reason>` and uses MSBuild if any of thes
 - No shape matches the project file. This happens if the project file has anything other than plain properties, `Import` items and `PackageReference` items, or if it has a combination of settings with no template.
 - The solution folder has a `bin` or `obj` folder, another project file, a `Directory.Build.*` or `Directory.Packages.props` file, `global.json`, `nuget.config`, `AssemblyInfo.vb`, a `.resx`, `.myapp`, `.settings` or `.globalconfig` file, or an `.editorconfig` that changes diagnostics.
 - A source file is not valid UTF-8, or uses something that needs a source generator or analyzer (such as `<GeneratedRegex>`), or has a `<Fact>` or `<Theory>` outside the test file.
+- Roslyn throws an exception while compiling the solution.
+  NativeAOT leaves out any code that never appears to be called, so a rare input might need code that isn't in the native program.
 
 ### Adding a new shape
 
