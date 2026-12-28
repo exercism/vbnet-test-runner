@@ -1,5 +1,10 @@
 {
-  "version": 3,
+  "features": {
+    "tests": [
+      "results_per_test",
+      "task_ids"
+    ]
+  },
   "status": "error",
   "message": "FailureIfSyntaxError.vb(1,18): error BC30205: End of statement expected.",
   "tests": []

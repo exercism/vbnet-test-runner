@@ -20,8 +20,6 @@ Namespace Global.Exercism.TestRunner.VBNet
     End Class
 
     Friend NotInheritable Class TestRun
-        Public Property Version As Integer = 3
-
         Public Property Status As TestStatus
 
         Public Property Message As String
