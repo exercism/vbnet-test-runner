@@ -1,6 +1,6 @@
 # The runner is compiled to native code (see the .vbproj). NativeAOT links it with the build machine's own
 # linker, so the build stage runs on the image's target platform.
-FROM mcr.microsoft.com/dotnet/sdk:11.0.100-alpine3.24 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0.101-alpine3.24 AS build
 ARG TARGETARCH
 
 RUN apk add --no-cache clang build-base zlib-dev
@@ -48,7 +48,7 @@ RUN find /root/.nuget/packages -type f \( -name '*.nupkg' -o -name '*.snupkg' \)
        /tmp/runner-packages/microsoft.aspnetcore.app.runtime.* /r2r-packages/
 
 # Build runtime image
-FROM mcr.microsoft.com/dotnet/sdk:11.0.100-alpine3.24 AS runtime
+FROM mcr.microsoft.com/dotnet/sdk:11.0.101-alpine3.24 AS runtime
 
 ENV DOTNET_ROLL_FORWARD=Major
 ENV DOTNET_NOLOGO=true
